@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weekly Report Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm work tool, the deck itself is the hero
+   IDEA: the weekly slide deck, already filled in and dated for you
+   PICTURE: live 16:9 slides (cover, last week / this week, thank you)
+   COLOUR and TYPE: the deck's forest green, mint and white; Manrope + Inter
+   LAYOUT: deck band on top, two-column editor below, stacks under 760px */
+:root{color-scheme:light dark;--forest:#1d3128;--forest2:#2a4436;--mint:#c9f2b5;--mint2:#9fd08a;
+--bg:light-dark(#f4f6f2,#0f1813);--card:light-dark(#fff,#18241d);--ink:light-dark(#17231c,#e6efe8);--mute:light-dark(#5b6b61,#9db0a3);--line:light-dark(#dfe6dc,#2a3a30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.top{background:var(--forest);color:#fff}
+.wrap{max-width:1240px;margin:0 auto}
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:18px}
+h1{font:800 clamp(26px,3.4vw,38px)/1.05 Manrope,sans-serif;margin:0;text-wrap:balance}
+.sub{color:#b9cdbf;margin:4px 0 0;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;cursor:pointer;font-weight:600;font-size:15px}
+.btn:hover{background:#ffffff26}.btn.pri{background:var(--mint);color:var(--forest);border-color:var(--mint)}
+.btn:focus-visible,.ib:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--mint2);outline-offset:2px}
+.weeknav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px;font-size:15px;color:#d7e6da}
+.weeknav .btn{min-height:36px;padding:0 12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:#ffffff14;font-size:13px;color:#d7e6da}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mint)}
+.deck{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.deck>.slide{flex:0 0 min(100%,880px);scroll-snap-align:center}
+.slide{aspect-ratio:16/9;container-type:inline-size;border-radius:12px;overflow:hidden;position:relative;box-shadow:0 10px 30px #0006;font-family:Manrope,sans-serif}
+.dk{background:var(--forest);color:#fff}
+.big{position:absolute;left:6.5cqw;top:9cqw;font:800 11cqw/.92 Manrope,sans-serif;letter-spacing:-.02em}
+.big span{display:block}.big .m{color:var(--mint)}
+.domes{position:absolute;right:6cqw;top:6cqw;width:33cqw;height:34cqw}
+.foot{position:absolute;left:6.5cqw;right:6.5cqw;bottom:5cqw;border-top:.15cqw solid #ffffff40;border-bottom:.15cqw solid #ffffff40;padding:2.2cqw 0;display:flex;justify-content:space-between;align-items:center}
+.foot b{font:800 1.6cqw/1.2 Manrope;text-transform:uppercase;max-width:22cqw}.foot i{font:800 2.4cqw Manrope;font-style:normal;color:var(--mint)}
+.ct{background:#fff;color:var(--forest);display:grid;grid-template-columns:1fr 1fr;gap:3cqw;padding:3cqw}
+.pn{padding:3cqw;border-radius:1.6cqw;display:flex;flex-direction:column;gap:var(--g,2.4cqw);overflow:hidden}
+.pn.l{background:var(--forest);color:#fff}
+.pn h3{margin:0;font:800 2.6cqw/1.15 Manrope;display:flex;gap:1.6cqw;align-items:center;text-wrap:balance}
+.pn.l h3{color:var(--mint)}
+.pn h3 svg{width:5cqw;flex:none}
+.sec{display:grid;grid-template-columns:5cqw 1fr;gap:1.4cqw}
+.no{width:5cqw;height:4cqw;border-radius:.8cqw;background:var(--mint);color:var(--forest);font:700 1.5cqw/4cqw Manrope;text-align:center}
+.sec h4{margin:0 0 .6cqw;font:800 2cqw/1.1 Manrope}.pn.l .sec h4{color:var(--mint)}
+.sec ul{margin:0;padding-left:2cqw;font:500 var(--fs,1.32cqw)/1.4 Inter,sans-serif}
+.st{display:inline-block;margin-left:.6cqw;padding:0 .6cqw;border-radius:9cqw;font:600 .95cqw/1.6 Inter;vertical-align:.1cqw;white-space:nowrap}
+.empty{font:500 1.4cqw Inter;opacity:.6}
+.ty .big{top:12cqw;font-size:12cqw}
+/* editor */
+.ed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.col h2{font:800 22px/1.15 Manrope;margin:0}.col .hint{color:var(--mute);font-size:14px;margin:2px 0 12px}
+.grp{margin-top:14px}.grp h5{margin:0 0 6px;font:700 13px Inter;color:var(--mute)}
+.row{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid var(--line);margin-bottom:6px;cursor:pointer;background:none;width:100%;text-align:left;color:inherit;min-height:44px}
+.row:hover{border-color:var(--mint2)}.row .t{flex:1}.row .src{font-size:12px;color:var(--mute);white-space:nowrap}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.add{margin-top:10px;min-height:44px;width:100%;border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--ink);font-weight:600;cursor:pointer}
+.add:hover{border-color:var(--mint2)}
+.tray{margin-top:20px}.tray summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.trow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.trow .t{flex:1 1 220px}.ib{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:14px}
+.note{color:var(--mute);font-size:14px}
+.set{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-top:20px}
+.set label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input,select{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.ov{position:fixed;inset:0;background:#0009;display:none;place-items:center;padding:16px;z-index:9}
+.ov.on{display:grid}
+.fm{background:var(--card);color:var(--ink);border-radius:16px;padding:22px;width:min(480px,100%);display:grid;gap:14px;max-height:94vh;overflow:auto}
+.fm h3{margin:0;font:800 22px Manrope}.fm label{display:grid;gap:6px;font-weight:600;font-size:14px}
+.fm .ck{display:flex;gap:8px;align-items:center;font-weight:500}
+.fm .ck input{min-height:auto;width:20px;height:20px}
+.fm .b{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.fm .btn{color:var(--ink);border-color:var(--line);background:none}.fm .btn.pri{color:var(--forest);background:var(--mint)}
+.fm .btn.warn{color:#b3261e}
+.msg{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:#ffffff14;font-size:14px;color:#e8f2ea;display:none}
+.msg.on{display:block}.msg button{margin-left:8px}
+.deck:fullscreen{background:#000;align-items:center;padding:0;gap:0}.deck:fullscreen>.slide{flex-basis:100%;border-radius:0;max-height:100vh;box-shadow:none}
+@media(max-width:760px){.ed{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.deck{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <div class="bar">
+    <div><h1 id="hd">Weekly report</h1><p class="sub" id="sub">Dates fill themselves in every Monday. Work comes from your Notion Weekly Tracker.</p></div>
+    <div class="acts">
+      <button class="btn" id="refresh">Refresh from Notion</button>
+      <button class="btn" id="present">Present</button>
+      <button class="btn pri" id="dl">Download .pptx</button>
+    </div>
+  </div>
+  <div class="weeknav">
+    <button class="btn" id="prev" aria-label="Previous week">‹</button>
+    <button class="btn" id="next" aria-label="Next week">›</button>
+    <button class="btn" id="now" hidden>Back to this week</button>
+    <span class="chip"><span class="dot"></span><span id="sync">Connecting to Notion…</span></span>
+    <span class="chip" id="roll"></span>
+  </div>
+  <div class="deck" id="deck" tabindex="0" aria-label="Slides"></div>
+  <p class="msg" id="msg"></p>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="ed">
+    <section class="col"><h2 id="hl">Last week</h2><p class="hint">Tasks due last week in Notion. Click one to edit it here; Notion stays unchanged.</p><div id="el"></div><button class="add" data-sec="last">+ Add work to last week</button></section>
+    <section class="col"><h2 id="ht">This week plan</h2><p class="hint">Tasks due this week, plus everything still In progress.</p><div id="et"></div><button class="add" data-sec="this">+ Add work to this week</button></section>
+  </div>
+  <details class="tray" id="tray"><summary id="trs">Other open tasks in Notion</summary><div id="trl"></div></details>
+  <div class="set">
+    <label>Name on the cover<input id="nm" autocomplete="name"></label>
+    <label class="ck" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="shst" style="width:20px;height:20px;min-height:0"> Show status on slides</label>
+    <span class="note" id="store"></span>
+  </div>
+  <p class="note" style="margin-top:16px"><button class="ib" id="logout">Sign out on this device</button></p>
+</div></main>
+
+<div class="ov" id="lg" role="dialog" aria-modal="true" aria-labelledby="lgh"><form class="fm" id="lgf">
+  <h3 id="lgh">Weekly report</h3>
+  <label>Password<input id="lgp" type="password" autocomplete="current-password" required></label>
+  <p class="note" id="lgm" style="margin:0"></p>
+  <p class="note" style="margin:0">Your tasks are private, so this site asks for the password you set in Vercel. It's remembered on this device.</p>
+  <div class="b"><button class="btn pri">Open</button></div>
+</form></div>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="fmh"><form class="fm" id="fm">
+  <h3 id="fmh">Edit work</h3>
+  <label>Work title<input id="ft" required></label>
+  <label>Status<select id="fs"></select></label>
+  <label>Category<select id="fc"></select></label>
+  <label class="ck" id="fremW"><input type="checkbox" id="frem" checked> <span id="fremT">Use this category every week for this task</span></label>
+  <p class="note" id="fsrc" style="margin:0"></p>
+  <div class="b"><button type="button" class="btn warn" id="fdel">Remove from report</button><button type="button" class="btn" id="freset">Reset to Notion</button><button type="button" class="btn" id="fx">Cancel</button><button class="btn pri">Save</button></div>
+</form></div>
+
+<script>
+{
+const STATUSES=["Not started","In progress","On Hold","Done","Canceled"];
+const CATS=["Meetings","Business Analysis","Business Development","Others"];
+const SC={"Done":["#d6f5c6","#1d5b22"],"In progress":["#d5e6ff","#1a4a8a"],"On Hold":["#fff1bf","#7a5a00"],"Not started":["#e7ebe8","#44514a"],"Canceled":["#ffd9d6","#8c1d18"]};
+const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
+const day0=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const monday=d=>{d=day0(d);return addD(d,-((d.getDay()+6)%7))};
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const range=(m,yr=true)=>{const s=addD(m,6),Y=yr?" "+s.getFullYear():"";
+  if(m.getMonth()===s.getMonth())return `${m.getDate()}-${s.getDate()} ${MON[m.getMonth()]}${Y}`;
+  if(m.getFullYear()===s.getFullYear())return `${m.getDate()} ${MON[m.getMonth()]} - ${s.getDate()} ${MON[s.getMonth()]}${Y}`;
+  return `${m.getDate()} ${MON[m.getMonth()]} ${m.getFullYear()} - ${s.getDate()} ${MON[s.getMonth()]} ${s.getFullYear()}`};
+const parseDue=(v,dt)=>{if(!v)return null;if(dt||v.length>10)return day0(new Date(v));const[a,b,c]=v.split("-").map(Number);return new Date(a,b-1,c)};
+const guessCat=(name,type)=>{const n=norm(name);
+  if(type&&/meeting/i.test(type)||/meeting|weekly update internal|rapat/.test(n))return "Meetings";
+  if(/\bfs\b|bizplan|business plan|survey|feasib|proposal|tenant|pitch|intro ke direktur|business dev/.test(n))return "Business Development";
+  if(/\bba\b|analis|budget|report|kpi|occupancy|renewal|revenue|leasing income|database|rekap|data/.test(n))return "Business Analysis";
+  return "Others"};
+
+let rows=[],weekOff=0,wk={items:{},custom:[]},prefs={name:"Natasha Vania Sugijantono",showStatus:true,catByName:{}};
+let editing=null,curKey="";
+const thisMon=()=>addD(monday(new Date()),weekOff*7);
+
+/* ---------- storage: private per-user db, localStorage fallback ---------- */
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let pass=LS.get("wr:pass")||"";
+async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{"x-app-key":pass,"Content-Type":"application/json",...(opt.headers||{})},cache:"no-store"});
+  let j={};try{j=await r.json()}catch(e){}
+  if(r.status===401){askPass("That password didn't work. Try again.");throw{code:"auth",message:j.message}}
+  if(!r.ok)throw{code:j.error||"http_"+r.status,message:j.message||("Error "+r.status)};return j}
+let wq=Promise.resolve();
+function save(path,data){LS.set("wr:"+path,data);
+  wq=wq.then(()=>api("/api/state?path="+path,{method:"PUT",body:JSON.stringify(data)})).then(()=>{$("store").textContent="All edits saved online."}).catch(e=>{if(e.code!=="auth")$("store").textContent="Couldn't save online ("+(e.message||e.code)+"); kept in this browser for now."})}
+function watchWeek(){const k="week-"+key(thisMon());if(k===curKey)return;curKey=k;
+  wk=LS.get("wr:"+k)||{items:{},custom:[]};
+  if(pass)api("/api/state?path="+k).then(j=>{if(curKey!==k)return;if(j.exists){wk={items:{...(j.data.items||{})},custom:[...(j.data.custom||[])]};LS.set("wr:"+k,wk);render()}}).catch(()=>{});
+}
+function loadPrefs(){return api("/api/state?path=prefs").then(j=>{if(j.exists){prefs={...prefs,...j.data,catByName:{...(j.data.catByName||{})}};LS.set("wr:prefs",prefs);render()}}).catch(()=>{})}
+function askPass(msg){$("lgm").textContent=msg||"";$("lg").classList.add("on");$("lgp").focus()}
+
+/* ---------- report model ---------- */
+function inWeek(d,m){return d&&d>=m&&d<=addD(m,6)}
+function baseRows(sec){const m=sec==="last"?addD(thisMon(),-7):thisMon();
+  return rows.filter(r=>r.status!=="Canceled"&&(inWeek(r.due,m)||(sec==="this"&&weekOff===0&&r.status==="In progress"&&!inWeek(r.due,addD(m,-7)))))}
+function display(r,o){const cat=o.category||prefs.catByName[norm(r.name)]||guessCat(r.name,r.type);
+  let t=o.title;if(!t){t=r.name.trim();if(cat==="Meetings"&&r.due)t+=` - ${HARI[r.due.getDay()]}, ${r.due.getDate()} ${MON[r.due.getMonth()]}`}
+  return{title:t,status:o.status||r.status,cat}}
+function items(sec){const out=[],base=baseRows(sec),ids=new Set(base.map(r=>r.id));
+  for(const[k,o]of Object.entries(wk.items))if(o.added&&k.startsWith(sec+"|")){const r=rows.find(x=>x.id===k.slice(sec.length+1));if(r&&!ids.has(r.id)){base.push(r);ids.add(r.id)}}
+  for(const r of base){const k=sec+"|"+r.id,o=wk.items[k]||{};if(o.hidden)continue;out.push({k,src:"notion",row:r,due:r.due,...display(r,o)})}
+  for(const c of wk.custom)if(c.sec===sec)out.push({k:"c|"+c.id,src:"me",custom:c,due:null,title:c.title,status:c.status,cat:c.category});
+  return out.sort((a,b)=>CATS.indexOf(a.cat)-CATS.indexOf(b.cat)||((a.due||9e15)-(b.due||9e15))||a.title.localeCompare(b.title))}
+function groups(list){return CATS.map(c=>({cat:c,list:list.filter(i=>i.cat===c)})).filter(g=>g.list.length)}
+
+/* ---------- slides ---------- */
+const domes=`<svg viewBox="0 0 330 340" aria-hidden="true"><defs>${[0,1,2].map(i=>`<linearGradient id="g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9f2b5" stop-opacity="${[1,.75,.45][i]}"/><stop offset="1" stop-color="#c9f2b5" stop-opacity="${[.55,.2,0][i]}"/></linearGradient>`).join("")}</defs>
+<path d="M0 165a165 165 0 0 1 330 0z" fill="url(#g0)"/><path d="M0 262a165 95 0 0 1 330 0z" fill="url(#g1)"/><path d="M0 330a165 70 0 0 1 330 0z" fill="url(#g2)"/></svg>`;
+const mini=`<svg viewBox="0 0 330 340" aria-hidden="true"><path d="M0 165a165 165 0 0 1 330 0z" fill="#c9f2b5"/><path d="M0 262a165 95 0 0 1 330 0z" fill="#c9f2b5" opacity=".6"/><path d="M0 330a165 70 0 0 1 330 0z" fill="#c9f2b5" opacity=".3"/></svg>`;
+function panel(sec,cls,head){const g=groups(items(sec)),n=g.reduce((a,x)=>a+x.list.length,0);
+  const fs=n>14?1.02:n>11?1.12:n>8?1.22:1.32;
+  return `<div class="pn ${cls}" style="--fs:${fs}cqw;--g:${n>11?1.4:2.2}cqw"><h3>${mini}<span>${esc(head)}</span></h3>${g.length?g.map((x,i)=>`<div class="sec"><div class="no">${String(i+1).padStart(2,"0")}</div><div><h4>${esc(x.cat)}</h4><ul>${x.list.map(it=>`<li>${esc(it.title)}${prefs.showStatus?`<span class="st" style="background:${SC[it.status]?.[0]||"#eee"};color:${SC[it.status]?.[1]||"#333"}">${esc(it.status)}</span>`:""}</li>`).join("")}</ul></div></div>`).join(""):`<p class="empty">Nothing yet. Add work below.</p>`}</div>`}
+function heads(){const m=thisMon(),l=addD(m,-7);return{last:"Last Week: "+range(l),this:"This Week Plan: "+range(m),month:MON[m.getMonth()].slice(0,3).toUpperCase(),year:m.getFullYear()}}
+function renderDeck(){const h=heads(),nm=esc(prefs.name||"");
+  $("deck").innerHTML=`<div class="slide dk"><div class="big"><span>WEEKLY</span><span>REPORT</span><span class="m">${h.month}</span></div><div class="domes">${domes}</div><div class="foot"><b>${nm}</b><i>${h.year}</i></div></div>
+<div class="slide ct">${panel("last","l",h.last)}${panel("this","r",h.this)}</div>
+<div class="slide dk ty"><div class="big"><span>THANK</span><span class="m">YOU</span></div><div class="domes">${domes}</div><div class="foot"><b>${nm}</b><i>${h.year}</i></div></div>`}
+
+/* ---------- editor ---------- */
+function renderCol(sec,el){const g=groups(items(sec));
+  $(el).innerHTML=g.length?g.map(x=>`<div class="grp"><h5>${esc(x.cat)}</h5>${x.list.map(it=>`<button class="row" data-k="${esc(it.k)}" data-sec="${sec}"><span class="t">${esc(it.title)}</span><span class="pill" style="background:${SC[it.status]?.[0]};color:${SC[it.status]?.[1]}">${esc(it.status)}</span><span class="src">${it.src==="notion"?(wk.items[it.k]&&Object.keys(wk.items[it.k]).some(z=>z!=="added")?"Notion · edited":"Notion"):"Added here"}</span></button>`).join("")}</div>`).join(""):`<p class="note">No work for this week yet${rows.length?"":" (waiting for Notion)"}.</p>`}
+function renderTray(){const m=thisMon(),lm=addD(m,-7),shown=new Set([...items("last"),...items("this")].filter(i=>i.row).map(i=>i.row.id));
+  const c=rows.filter(r=>!shown.has(r.id)&&["Not started","On Hold","In progress"].includes(r.status)&&(!r.due||r.due>=lm));
+  $("trs").textContent=`Other open tasks in Notion (${c.length})`;
+  $("trl").innerHTML=c.length?c.map(r=>`<div class="trow"><span class="t">${esc(r.name)} <span class="pill" style="background:${SC[r.status]?.[0]};color:${SC[r.status]?.[1]}">${esc(r.status)}</span> <span class="note">${r.due?"due "+r.due.getDate()+" "+MON[r.due.getMonth()].slice(0,3):"no due date"}</span></span><button class="ib" data-add="this" data-id="${esc(r.id)}">+ This week</button><button class="ib" data-add="last" data-id="${esc(r.id)}">+ Last week</button></div>`).join(""):`<p class="note">Every open task is already on the report.</p>`}
+function render(){const h=heads(),m=thisMon();
+  $("hd").textContent=`Weekly report · ${MON[m.getMonth()]} ${m.getFullYear()}`;
+  $("hl").textContent="Last week · "+range(addD(m,-7),false);$("ht").textContent="This week plan · "+range(m,false);
+  $("now").hidden=weekOff===0;
+  const nx=addD(monday(new Date()),7);$("roll").textContent=weekOff===0?`Rolls over to ${range(nx,false)} on Monday ${nx.getDate()} ${MON[nx.getMonth()].slice(0,3)}`:(weekOff<0?"Viewing a past week":"Viewing a future week");
+  $("nm").value=document.activeElement===$("nm")?$("nm").value:prefs.name;$("shst").checked=!!prefs.showStatus;
+  renderDeck();renderCol("last","el");renderCol("this","et");renderTray()}
+
+/* ---------- form ---------- */
+$("fs").innerHTML=STATUSES.map(s=>`<option>${s}</option>`).join("");$("fc").innerHTML=CATS.map(s=>`<option>${s}</option>`).join("");
+function openForm(sec,k){const it=k?items(sec).find(i=>i.k===k):null;editing={sec,k,it};
+  $("fmh").textContent=it?"Edit work":"Add work";$("ft").value=it?it.title:"";$("fs").value=it?it.status:"In progress";$("fc").value=it?it.cat:"Business Analysis";
+  const nt=it&&it.src==="notion";$("fremW").style.display=nt?"flex":"none";$("freset").style.display=nt?"":"none";$("fdel").style.display=it?"":"none";
+  $("fremT").textContent=nt?`Use this category every week for “${it.row.name.trim()}”`:"";
+  $("fsrc").innerHTML=nt?`From Notion: “${esc(it.row.name)}” · ${esc(it.row.status)}. Saving changes this report only, not Notion.${/^https:\/\//.test(it.row.id)?` <a href="${esc(it.row.id)}" target="_blank" rel="noopener">Open in Notion</a>`:""}`:"Added on this page only.";
+  $("ov").classList.add("on");$("ft").focus()}
+const closeForm=()=>{$("ov").classList.remove("on");editing=null};
+function saveWeek(){save(curKey,wk);render()}
+$("fm").addEventListener("submit",e=>{e.preventDefault();const{sec,k,it}=editing,t=$("ft").value.trim(),s=$("fs").value,c=$("fc").value;if(!t)return;
+  if(!it)wk.custom.push({id:Date.now().toString(36),sec,title:t,status:s,category:c});
+  else if(it.src==="me")Object.assign(wk.custom.find(x=>x.id===it.custom.id),{title:t,status:s,category:c});
+  else{const o={...(wk.items[k]||{})},auto=display(it.row,{category:c});
+    if(t!==auto.title)o.title=t;else delete o.title;
+    if(s!==it.row.status)o.status=s;else delete o.status;
+    if($("frem").checked){prefs.catByName={...prefs.catByName,[norm(it.row.name)]:c};delete o.category;save("prefs",prefs)}else o.category=c;
+    wk.items={...wk.items,[k]:o}}
+  closeForm();saveWeek()});
+$("fdel").onclick=()=>{const{k,it}=editing;if(it.src==="me")wk.custom=wk.custom.filter(x=>x.id!==it.custom.id);else wk.items={...wk.items,[k]:{...(wk.items[k]||{}),hidden:true}};closeForm();saveWeek()};
+$("freset").onclick=()=>{const{k}=editing,o=wk.items[k]||{},n=o.added?{added:true}:null;const x={...wk.items};if(n)x[k]=n;else delete x[k];wk.items=x;delete prefs.catByName[norm(editing.it.row.name)];save("prefs",prefs);closeForm();saveWeek()};
+$("fx").onclick=closeForm;$("ov").addEventListener("click",e=>{if(e.target===$("ov"))closeForm()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&editing)closeForm()});
+document.addEventListener("click",e=>{const r=e.target.closest(".row");if(r)return openForm(r.dataset.sec,r.dataset.k);
+  const a=e.target.closest(".add");if(a)return openForm(a.dataset.sec,null);
+  const t=e.target.closest("[data-add]");if(t){const k=t.dataset.add+"|"+t.dataset.id;wk.items={...wk.items,[k]:{...(wk.items[k]||{}),added:true,hidden:false}};saveWeek()}});
+$("nm").addEventListener("change",()=>{prefs.name=$("nm").value.trim();save("prefs",prefs);render()});
+$("shst").addEventListener("change",()=>{prefs.showStatus=$("shst").checked;save("prefs",prefs);render()});
+const go=n=>{weekOff=n;watchWeek();render()};
+$("prev").onclick=()=>go(weekOff-1);$("next").onclick=()=>go(weekOff+1);$("now").onclick=()=>go(0);
+
+/* ---------- auto roll-over: re-date the moment a new week starts ---------- */
+let lastMonKey=key(monday(new Date()));
+setInterval(()=>{const k=key(monday(new Date()));if(k!==lastMonKey){lastMonKey=k;weekOff=0;watchWeek();render()}},30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){const k=key(monday(new Date()));if(k!==lastMonKey){lastMonKey=k;weekOff=0;watchWeek();render();loadNotion(true)}}});
+
+/* ---------- deck navigation / present ---------- */
+const slideTo=d=>{const dk=$("deck"),s=[...dk.children],w=dk.clientWidth,i=Math.round(dk.scrollLeft/(s[0]?.offsetWidth+16||w));const n=Math.max(0,Math.min(s.length-1,i+d));s[n]?.scrollIntoView({block:"nearest",inline:"center"})};
+$("deck").addEventListener("keydown",e=>{if(e.key==="ArrowRight"){e.preventDefault();slideTo(1)}if(e.key==="ArrowLeft"){e.preventDefault();slideTo(-1)}});
+$("present").onclick=async()=>{try{await $("deck").requestFullscreen();$("deck").focus()}catch(e){flash("Full screen isn't allowed here. Open the page in its own tab to present.")}};
+function flash(t,html){const m=$("msg");m.innerHTML=html||esc(t);m.classList.add("on")}
+
+/* ---------- Notion (read-only) ---------- */
+function parse(list){return list.filter(r=>r["Task name"]).map(r=>({id:r.url,name:r["Task name"],status:r.Status||"Not started",type:r["Task type"]||"",due:parseDue(r["date:Due date:start"],r["date:Due date:is_datetime"]===1)}))}
+const cached=LS.get("wr:notion");if(cached){rows=cached.rows.map(r=>({...r,due:r.due?new Date(r.due):null}));$("sync").textContent="Showing saved Notion copy…"}
+async function loadNotion(fresh){if(!pass)return;
+  $("sync").textContent="Reading Notion…";
+  try{const p=await api("/api/tasks");
+    rows=parse(p.results||[]);LS.set("wr:notion",{rows,at:Date.now()});$("msg").classList.remove("on");
+    const t=new Date();$("sync").textContent=`Notion synced ${t.getHours()}:${String(t.getMinutes()).padStart(2,"0")} · ${rows.length} tasks`;render()}
+  catch(e){if(e.code==="auth")return;
+    $("sync").textContent=rows.length?"Notion not reached · saved copy":"Notion not reached";
+    flash((e.message||"Something went wrong")+" Press Refresh to try again.")}}
+$("refresh").onclick=()=>loadNotion(true);
+$("logout").onclick=()=>{pass="";LS.set("wr:pass","");askPass()};
+
+/* ---------- PowerPoint export ---------- */
+function loadLib(){return window.PptxGenJS?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function buildPptx(){await loadLib();const p=new PptxGenJS();p.layout="LAYOUT_WIDE";const h=heads(),F="Arial",G="1D3128",M="C9F2B5";
+  const cover=(lines)=>{const s=p.addSlide();s.background={color:G};
+    s.addText(lines.map((t,i)=>({text:t,options:{color:i===lines.length-1?M:"FFFFFF",breakLine:i<lines.length-1}})),{x:.8,y:.9,w:7,h:4.2,fontFace:F,fontSize:88,bold:true,valign:"top",paraSpaceBefore:0,lineSpacingMultiple:.85});
+    [[8.6,.75,4,4,"C9F2B5"],[8.6,2.75,4,2.4,"8FB884"],[8.6,4.15,4,1.7,"4F7552"]].forEach(([x,y,w,hh,c])=>{s.addShape(p.ShapeType.ellipse,{x,y,w,h:hh,fill:{color:c},line:{color:c}});s.addShape(p.ShapeType.rect,{x:x-.05,y:y+hh/2,w:w+.1,h:hh/2+.02,fill:{color:G},line:{color:G}})});
+    s.addShape(p.ShapeType.line,{x:.8,y:6.1,w:11.7,h:0,line:{color:"5E7568",width:1}});s.addShape(p.ShapeType.line,{x:.8,y:7,w:11.7,h:0,line:{color:"5E7568",width:1}});
+    s.addText((prefs.name||"").toUpperCase(),{x:.8,y:6.15,w:5,h:.8,fontFace:F,fontSize:14,bold:true,color:"FFFFFF"});s.addText(String(h.year),{x:9.5,y:6.15,w:3,h:.8,fontFace:F,fontSize:20,bold:true,color:M,align:"right"})};
+  cover(["WEEKLY","REPORT",h.month]);
+  const s=p.addSlide();s.background={color:"FFFFFF"};s.addShape(p.ShapeType.roundRect,{x:.4,y:.4,w:6.1,h:6.7,fill:{color:G},line:{color:G},rectRadius:.25});
+  const col=(sec,x,dark,title)=>{const g=groups(items(sec)),txt=[{text:title,options:{fontSize:24,bold:true,color:dark?M:G,breakLine:true,paraSpaceAfter:10}}];
+    g.forEach((x2,i)=>{txt.push({text:`${String(i+1).padStart(2,"0")}   ${x2.cat}`,options:{fontSize:17,bold:true,color:dark?M:G,breakLine:true,paraSpaceBefore:12,paraSpaceAfter:4}});
+      x2.list.forEach(it=>txt.push({text:it.title+(prefs.showStatus?`  (${it.status})`:""),options:{fontSize:13,color:dark?"FFFFFF":G,bullet:{indent:14},breakLine:true}}))});
+    s.addText(txt,{x,y:.65,w:5.6,h:6.2,fontFace:F,valign:"top",fit:"shrink"})};
+  col("last",.65,true,h.last);col("this",7,false,h.this);
+  cover(["THANK","YOU"]);
+  return p.write({outputType:"blob"})}
+$("dl").onclick=async()=>{$("dl").textContent="Preparing…";
+  try{const b=await buildPptx(),m=thisMon(),u=URL.createObjectURL(b),a=document.createElement("a");
+    a.href=u;a.download=`Weekly Report-${(prefs.name||"").split(" ")[0]||"Me"} ${range(m,false)}.pptx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+  catch(e){flash("Couldn't build the PowerPoint file. Reload the page and try again.")}
+  finally{$("dl").textContent="Download .pptx"}};
+
+/* ---------- boot ---------- */
+const lp=LS.get("wr:prefs");if(lp)prefs={...prefs,...lp};
+$("lgf").addEventListener("submit",e=>{e.preventDefault();pass=$("lgp").value;LS.set("wr:pass",pass);$("lg").classList.remove("on");curKey="";start()});
+function start(){watchWeek();render();if(!pass)return askPass();loadPrefs();loadNotion(false)}
+$("store").textContent="Edits are saved online, never to Notion.";
+start();
+}
+</script>
+</body>
+</html>

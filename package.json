@@ -1,0 +1,10 @@
+{
+  "name": "weekly-report",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Weekly report builder: auto-dated slides filled from a Notion Weekly Tracker",
+  "engines": { "node": "22.x" },
+  "dependencies": {
+    "@vercel/blob": "2.9.0"
+  }
+}
