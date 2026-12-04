@@ -119,14 +119,14 @@ input,select{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;bo
     <label class="ck" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="shst" style="width:20px;height:20px;min-height:0"> Show status on slides</label>
     <span class="note" id="store"></span>
   </div>
-  <p class="note" style="margin-top:16px"><button class="ib" id="logout">Sign out on this device</button></p>
+  <p class="note" id="lo" style="margin-top:16px" hidden><button class="ib" id="logout">Sign out on this device</button></p>
 </div></main>
 
 <div class="ov" id="lg" role="dialog" aria-modal="true" aria-labelledby="lgh"><form class="fm" id="lgf">
   <h3 id="lgh">Weekly report</h3>
   <label>Password<input id="lgp" type="password" autocomplete="current-password" required></label>
   <p class="note" id="lgm" style="margin:0"></p>
-  <p class="note" style="margin:0">Your tasks are private, so this site asks for the password you set in Vercel. It's remembered on this device.</p>
+  <p class="note" style="margin:0">This site is locked with the password set in Vercel (APP_PASSWORD). It's remembered on this device.</p>
   <div class="b"><button class="btn pri">Open</button></div>
 </form></div>
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="fmh"><form class="fm" id="fm">
@@ -180,7 +180,7 @@ function save(path,data){LS.set("wr:"+path,data);
   wq=wq.then(()=>api("/api/state?path="+path,{method:"PUT",body:JSON.stringify(data)})).then(()=>{$("store").textContent="All edits saved online."}).catch(e=>{if(e.code!=="auth")$("store").textContent="Couldn't save online ("+(e.message||e.code)+"); kept in this browser for now."})}
 function watchWeek(){const k="week-"+key(thisMon());if(k===curKey)return;curKey=k;
   wk=LS.get("wr:"+k)||{items:{},custom:[]};
-  if(pass)api("/api/state?path="+k).then(j=>{if(curKey!==k)return;if(j.exists){wk={items:{...(j.data.items||{})},custom:[...(j.data.custom||[])]};LS.set("wr:"+k,wk);render()}}).catch(()=>{});
+  api("/api/state?path="+k).then(j=>{if(curKey!==k)return;if(j.exists){wk={items:{...(j.data.items||{})},custom:[...(j.data.custom||[])]};LS.set("wr:"+k,wk);render()}}).catch(()=>{});
 }
 function loadPrefs(){return api("/api/state?path=prefs").then(j=>{if(j.exists){prefs={...prefs,...j.data,catByName:{...(j.data.catByName||{})}};LS.set("wr:prefs",prefs);render()}}).catch(()=>{})}
 function askPass(msg){$("lgm").textContent=msg||"";$("lg").classList.add("on");$("lgp").focus()}
@@ -272,7 +272,7 @@ function flash(t,html){const m=$("msg");m.innerHTML=html||esc(t);m.classList.add
 /* ---------- Notion (read-only) ---------- */
 function parse(list){return list.filter(r=>r["Task name"]).map(r=>({id:r.url,name:r["Task name"],status:r.Status||"Not started",type:r["Task type"]||"",due:parseDue(r["date:Due date:start"],r["date:Due date:is_datetime"]===1)}))}
 const cached=LS.get("wr:notion");if(cached){rows=cached.rows.map(r=>({...r,due:r.due?new Date(r.due):null}));$("sync").textContent="Showing saved Notion copy…"}
-async function loadNotion(fresh){if(!pass)return;
+async function loadNotion(fresh){
   $("sync").textContent="Reading Notion…";
   try{const p=await api("/api/tasks");
     rows=parse(p.results||[]);LS.set("wr:notion",{rows,at:Date.now()});$("msg").classList.remove("on");
@@ -309,7 +309,7 @@ $("dl").onclick=async()=>{$("dl").textContent="Preparing…";
 /* ---------- boot ---------- */
 const lp=LS.get("wr:prefs");if(lp)prefs={...prefs,...lp};
 $("lgf").addEventListener("submit",e=>{e.preventDefault();pass=$("lgp").value;LS.set("wr:pass",pass);$("lg").classList.remove("on");curKey="";start()});
-function start(){watchWeek();render();if(!pass)return askPass();loadPrefs();loadNotion(false)}
+function start(){$("lo").hidden=!pass;watchWeek();render();loadPrefs();loadNotion(false)}
 $("store").textContent="Edits are saved online, never to Notion.";
 start();
 }

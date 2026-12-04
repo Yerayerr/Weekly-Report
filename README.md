@@ -17,13 +17,13 @@ A web version of my weekly report deck (cover → Last Week / This Week Plan →
 | `public/index.html` | The whole page |
 | `api/tasks.js` | Reads the Notion database with `NOTION_TOKEN` |
 | `api/state.js` | Saves/loads edits in Vercel Blob |
-| `lib/auth.js` | Password check (`APP_PASSWORD`) for every API call |
+| `lib/auth.js` | Optional password check (`APP_PASSWORD`) for every API call |
 
 ## Settings (Vercel → Project → Settings → Environment Variables)
 
 | Name | Value |
 | --- | --- |
-| `APP_PASSWORD` | Any password you choose; the site asks for it once per device |
+| `APP_PASSWORD` | Optional. Set it to lock the site; it then asks for it once per device. Without it, anyone with the link can see and edit the report |
 | `NOTION_TOKEN` | Secret of a Notion internal integration that has access to the Weekly Tracker |
 | `NOTION_DATABASE_ID` | Optional. Defaults to the Weekly Tracker |
 | `BLOB_READ_WRITE_TOKEN` | Added automatically when the Blob store is connected |
