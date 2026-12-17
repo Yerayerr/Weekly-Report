@@ -7,7 +7,8 @@ A web version of my weekly report deck (cover → Last Week / This Week Plan →
   - Last Week = tasks due last week.
   - This Week Plan = tasks due this week + anything *In progress*.
   - Other open tasks can be added from the "Other open tasks in Notion" list.
-- **Edit without touching Notion.** Click an item to change its work title, status or category (Meetings, Business Analysis, Business Development, Others). Edits are saved per week in Vercel Blob storage.
+- **Edit without touching Notion.** Click an item to change its work title, status or category (Villaggio Outlets, Meetings, Business Analysis, Business Development, Others). Edits are saved per week in Vercel Blob storage.
+- **Villaggio Outlets work is grouped on its own.** Any task whose name or Notion *Description* mentions Villaggio, SVO or outlet goes under *Villaggio Outlets*, listed first on the slide. Move any task in or out by changing its category.
 - **Present** full screen or **Download .pptx**.
 
 ## How it runs

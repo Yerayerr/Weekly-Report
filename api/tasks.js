@@ -45,6 +45,7 @@ module.exports = async (req, res) => {
           "Task name": name,
           Status: (p.Status && p.Status.status && p.Status.status.name) || "Not started",
           "Task type": (p["Task type"] && p["Task type"].select && p["Task type"].select.name) || "",
+          Description: text(p.Description).slice(0, 500),
           "date:Due date:start": due ? due.start : null,
           "date:Due date:is_datetime": due && due.start && due.start.length > 10 ? 1 : 0,
         });
