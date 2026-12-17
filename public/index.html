@@ -142,7 +142,8 @@ input,select{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;bo
 <script>
 {
 const STATUSES=["Not started","In progress","On Hold","Done","Canceled"];
-const CATS=["Meetings","Business Analysis","Business Development","Others"];
+const CATS=["Villaggio Outlets","Meetings","Business Analysis","Business Development","Others"];
+const VILLAGGIO=/villag+io|\bsvo\b|summarecon outlet|\boutlets?\b/i;
 const SC={"Done":["#d6f5c6","#1d5b22"],"In progress":["#d5e6ff","#1a4a8a"],"On Hold":["#fff1bf","#7a5a00"],"Not started":["#e7ebe8","#44514a"],"Canceled":["#ffd9d6","#8c1d18"]};
 const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
@@ -158,7 +159,8 @@ const range=(m,yr=true)=>{const s=addD(m,6),Y=yr?" "+s.getFullYear():"";
   if(m.getFullYear()===s.getFullYear())return `${m.getDate()} ${MON[m.getMonth()]} - ${s.getDate()} ${MON[s.getMonth()]}${Y}`;
   return `${m.getDate()} ${MON[m.getMonth()]} ${m.getFullYear()} - ${s.getDate()} ${MON[s.getMonth()]} ${s.getFullYear()}`};
 const parseDue=(v,dt)=>{if(!v)return null;if(dt||v.length>10)return day0(new Date(v));const[a,b,c]=v.split("-").map(Number);return new Date(a,b-1,c)};
-const guessCat=(name,type)=>{const n=norm(name);
+const guessCat=(name,type,desc)=>{const n=norm(name);
+  if(VILLAGGIO.test(n)||VILLAGGIO.test(desc||""))return "Villaggio Outlets";
   if(type&&/meeting/i.test(type)||/meeting|weekly update internal|rapat/.test(n))return "Meetings";
   if(/\bfs\b|bizplan|business plan|survey|feasib|proposal|tenant|pitch|intro ke direktur|business dev/.test(n))return "Business Development";
   if(/\bba\b|analis|budget|report|kpi|occupancy|renewal|revenue|leasing income|database|rekap|data/.test(n))return "Business Analysis";
@@ -189,7 +191,7 @@ function askPass(msg){$("lgm").textContent=msg||"";$("lg").classList.add("on");$
 function inWeek(d,m){return d&&d>=m&&d<=addD(m,6)}
 function baseRows(sec){const m=sec==="last"?addD(thisMon(),-7):thisMon();
   return rows.filter(r=>r.status!=="Canceled"&&(inWeek(r.due,m)||(sec==="this"&&weekOff===0&&r.status==="In progress"&&!inWeek(r.due,addD(m,-7)))))}
-function display(r,o){const cat=o.category||prefs.catByName[norm(r.name)]||guessCat(r.name,r.type);
+function display(r,o){const cat=o.category||prefs.catByName[norm(r.name)]||guessCat(r.name,r.type,r.desc);
   let t=o.title;if(!t){t=r.name.trim();if(cat==="Meetings"&&r.due)t+=` - ${HARI[r.due.getDay()]}, ${r.due.getDate()} ${MON[r.due.getMonth()]}`}
   return{title:t,status:o.status||r.status,cat}}
 function items(sec){const out=[],base=baseRows(sec),ids=new Set(base.map(r=>r.id));
@@ -270,7 +272,7 @@ $("present").onclick=async()=>{try{await $("deck").requestFullscreen();$("deck")
 function flash(t,html){const m=$("msg");m.innerHTML=html||esc(t);m.classList.add("on")}
 
 /* ---------- Notion (read-only) ---------- */
-function parse(list){return list.filter(r=>r["Task name"]).map(r=>({id:r.url,name:r["Task name"],status:r.Status||"Not started",type:r["Task type"]||"",due:parseDue(r["date:Due date:start"],r["date:Due date:is_datetime"]===1)}))}
+function parse(list){return list.filter(r=>r["Task name"]).map(r=>({id:r.url,name:r["Task name"],status:r.Status||"Not started",type:r["Task type"]||"",desc:r.Description||"",due:parseDue(r["date:Due date:start"],r["date:Due date:is_datetime"]===1)}))}
 const cached=LS.get("wr:notion");if(cached){rows=cached.rows.map(r=>({...r,due:r.due?new Date(r.due):null}));$("sync").textContent="Showing saved Notion copy…"}
 async function loadNotion(fresh){
   $("sync").textContent="Reading Notion…";
