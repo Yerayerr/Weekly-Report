@@ -1,6 +1,8 @@
 // GET /api/tasks — reads the Notion "Weekly Tracker" database (read-only).
 // Needs NOTION_TOKEN (an internal integration secret that has access to the
 // database). NOTION_DATABASE_ID is optional.
+// Each task's report category is its Notion "Scope"; the Scope options (in
+// Notion's order) are returned as "scopes" so the report always matches them.
 const { checkAuth } = require("../lib/auth");
 
 const DEFAULT_DB = "3caf76aa-a052-802e-b535-d1d07a3b22aa";
@@ -15,17 +17,28 @@ module.exports = async (req, res) => {
   if (!token) return res.status(503).json({ error: "setup", message: "NOTION_TOKEN is not set in Vercel yet." });
   const db = process.env.NOTION_DATABASE_ID || DEFAULT_DB;
 
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    "Notion-Version": "2022-06-28",
+    "Content-Type": "application/json",
+  };
+  // The Scope options, in Notion's order. Fetched alongside the first page of tasks.
+  const scopesP = fetch(`https://api.notion.com/v1/databases/${db}`, { headers })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      const sc = d && d.properties && d.properties.Scope;
+      const opts = sc && sc[sc.type] && sc[sc.type].options;
+      return Array.isArray(opts) ? opts.map((o) => o.name) : null;
+    })
+    .catch(() => null);
+
   const rows = [];
   let cursor;
   try {
     for (let i = 0; i < 20; i++) {
       const r = await fetch(`https://api.notion.com/v1/databases/${db}/query`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Notion-Version": "2022-06-28",
-          "Content-Type": "application/json",
-        },
+        headers,
         body: JSON.stringify({ page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) }),
       });
       const j = await r.json();
@@ -44,6 +57,7 @@ module.exports = async (req, res) => {
           url: pg.url,
           "Task name": name,
           Status: (p.Status && p.Status.status && p.Status.status.name) || "Not started",
+          Scope: (p.Scope && ((p.Scope.select && p.Scope.select.name) || (p.Scope.multi_select && p.Scope.multi_select[0] && p.Scope.multi_select[0].name))) || "",
           "Task type": (p["Task type"] && p["Task type"].select && p["Task type"].select.name) || "",
           "date:Due date:start": due ? due.start : null,
           "date:Due date:is_datetime": due && due.start && due.start.length > 10 ? 1 : 0,
@@ -52,7 +66,7 @@ module.exports = async (req, res) => {
       if (!j.has_more) break;
       cursor = j.next_cursor;
     }
-    res.status(200).json({ results: rows, at: Date.now() });
+    res.status(200).json({ results: rows, scopes: await scopesP, at: Date.now() });
   } catch (e) {
     res.status(502).json({ error: "notion", message: "Couldn't reach Notion." });
   }

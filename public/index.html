@@ -68,6 +68,9 @@ h1{font:800 clamp(26px,3.4vw,38px)/1.05 Manrope,sans-serif;margin:0;text-wrap:ba
 .trow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .trow .t{flex:1 1 220px}.ib{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:14px}
 .note{color:var(--mute);font-size:14px}
+.scn{margin:16px 0 0;padding:10px 14px;border-radius:10px;border:1px solid #e5c55a;background:light-dark(#fff8e0,#2b2610);color:var(--ink)}
+.scn a{color:inherit}
+select:disabled{opacity:.75}
 .set{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-top:20px}
 .set label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 input,select{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
@@ -113,6 +116,7 @@ input,select{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;bo
     <section class="col"><h2 id="hl">Last week</h2><p class="hint">Tasks due last week in Notion. Click one to edit it here; Notion stays unchanged.</p><div id="el"></div><button class="add" data-sec="last">+ Add work to last week</button></section>
     <section class="col"><h2 id="ht">This week plan</h2><p class="hint">Tasks due this week, plus everything still In progress.</p><div id="et"></div><button class="add" data-sec="this">+ Add work to this week</button></section>
   </div>
+  <p class="note scn" id="scn" hidden></p>
   <details class="tray" id="tray"><summary id="trs">Other open tasks in Notion</summary><div id="trl"></div></details>
   <div class="set">
     <label>Name on the cover<input id="nm" autocomplete="name"></label>
@@ -134,7 +138,7 @@ input,select{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;bo
   <label>Work title<input id="ft" required></label>
   <label>Status<select id="fs"></select></label>
   <label>Category<select id="fc"></select></label>
-  <label class="ck" id="fremW"><input type="checkbox" id="frem" checked> <span id="fremT">Use this category every week for this task</span></label>
+  <p class="note" id="fcn" style="margin:-6px 0 0"></p>
   <p class="note" id="fsrc" style="margin:0"></p>
   <div class="b"><button type="button" class="btn warn" id="fdel">Remove from report</button><button type="button" class="btn" id="freset">Reset to Notion</button><button type="button" class="btn" id="fx">Cancel</button><button class="btn pri">Save</button></div>
 </form></div>
@@ -142,7 +146,9 @@ input,select{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;bo
 <script>
 {
 const STATUSES=["Not started","In progress","On Hold","Done","Canceled"];
-const CATS=["Meetings","Business Analysis","Business Development","Others"];
+/* Categories are the "Scope" options of the Notion Weekly Tracker, in Notion's order.
+   This list is only a fallback until Notion answers; it is replaced by the live options. */
+let CATS=["Business Analyst","Business Development","Meetings","Other"];
 const SC={"Done":["#d6f5c6","#1d5b22"],"In progress":["#d5e6ff","#1a4a8a"],"On Hold":["#fff1bf","#7a5a00"],"Not started":["#e7ebe8","#44514a"],"Canceled":["#ffd9d6","#8c1d18"]};
 const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
@@ -158,13 +164,16 @@ const range=(m,yr=true)=>{const s=addD(m,6),Y=yr?" "+s.getFullYear():"";
   if(m.getFullYear()===s.getFullYear())return `${m.getDate()} ${MON[m.getMonth()]} - ${s.getDate()} ${MON[s.getMonth()]}${Y}`;
   return `${m.getDate()} ${MON[m.getMonth()]} ${m.getFullYear()} - ${s.getDate()} ${MON[s.getMonth()]} ${s.getFullYear()}`};
 const parseDue=(v,dt)=>{if(!v)return null;if(dt||v.length>10)return day0(new Date(v));const[a,b,c]=v.split("-").map(Number);return new Date(a,b-1,c)};
-const guessCat=(name,type)=>{const n=norm(name);
-  if(type&&/meeting/i.test(type)||/meeting|weekly update internal|rapat/.test(n))return "Meetings";
-  if(/\bfs\b|bizplan|business plan|survey|feasib|proposal|tenant|pitch|intro ke direktur|business dev/.test(n))return "Business Development";
-  if(/\bba\b|analis|budget|report|kpi|occupancy|renewal|revenue|leasing income|database|rekap|data/.test(n))return "Business Analysis";
-  return "Others"};
+// Tasks with no Scope in Notion go under Notion's own "Other" option (or the last option).
+const OTHER=()=>CATS.find(c=>/^others?$/i.test(c.trim()))||CATS[CATS.length-1];
+// Old category names saved by earlier versions of this site, mapped to Scope names.
+const ALIAS={"business analysis":"business analyst","others":"other","other":"others"};
+const toCat=c=>{const n=norm(c);if(!n)return OTHER();return CATS.find(x=>norm(x)===n)||CATS.find(x=>norm(x)===ALIAS[n])||OTHER()};
+function setScopes(list){const out=[];for(const x of list||[])if(x&&!out.includes(x))out.push(x);
+  for(const r of rows)if(r.scope&&!out.includes(r.scope))out.push(r.scope);
+  if(out.length)CATS=out}
 
-let rows=[],weekOff=0,wk={items:{},custom:[]},prefs={name:"Natasha Vania Sugijantono",showStatus:true,catByName:{}};
+let rows=[],weekOff=0,wk={items:{},custom:[]},prefs={name:"Natasha Vania Sugijantono",showStatus:true};
 let editing=null,curKey="";
 const thisMon=()=>addD(monday(new Date()),weekOff*7);
 
@@ -182,20 +191,21 @@ function watchWeek(){const k="week-"+key(thisMon());if(k===curKey)return;curKey=
   wk=LS.get("wr:"+k)||{items:{},custom:[]};
   api("/api/state?path="+k).then(j=>{if(curKey!==k)return;if(j.exists){wk={items:{...(j.data.items||{})},custom:[...(j.data.custom||[])]};LS.set("wr:"+k,wk);render()}}).catch(()=>{});
 }
-function loadPrefs(){return api("/api/state?path=prefs").then(j=>{if(j.exists){prefs={...prefs,...j.data,catByName:{...(j.data.catByName||{})}};LS.set("wr:prefs",prefs);render()}}).catch(()=>{})}
+function loadPrefs(){return api("/api/state?path=prefs").then(j=>{if(j.exists){prefs={...prefs,...j.data};delete prefs.catByName;LS.set("wr:prefs",prefs);render()}}).catch(()=>{})}
 function askPass(msg){$("lgm").textContent=msg||"";$("lg").classList.add("on");$("lgp").focus()}
 
 /* ---------- report model ---------- */
 function inWeek(d,m){return d&&d>=m&&d<=addD(m,6)}
 function baseRows(sec){const m=sec==="last"?addD(thisMon(),-7):thisMon();
   return rows.filter(r=>r.status!=="Canceled"&&(inWeek(r.due,m)||(sec==="this"&&weekOff===0&&r.status==="In progress"&&!inWeek(r.due,addD(m,-7)))))}
-function display(r,o){const cat=o.category||prefs.catByName[norm(r.name)]||guessCat(r.name,r.type);
-  let t=o.title;if(!t){t=r.name.trim();if(cat==="Meetings"&&r.due)t+=` - ${HARI[r.due.getDay()]}, ${r.due.getDate()} ${MON[r.due.getMonth()]}`}
+// A Notion task's category is always its Scope in Notion. Edits here never override it.
+function display(r,o){const cat=toCat(r.scope);
+  let t=o.title;if(!t){t=r.name.trim();if(/^meeting/i.test(cat)&&r.due)t+=` - ${HARI[r.due.getDay()]}, ${r.due.getDate()} ${MON[r.due.getMonth()]}`}
   return{title:t,status:o.status||r.status,cat}}
 function items(sec){const out=[],base=baseRows(sec),ids=new Set(base.map(r=>r.id));
   for(const[k,o]of Object.entries(wk.items))if(o.added&&k.startsWith(sec+"|")){const r=rows.find(x=>x.id===k.slice(sec.length+1));if(r&&!ids.has(r.id)){base.push(r);ids.add(r.id)}}
   for(const r of base){const k=sec+"|"+r.id,o=wk.items[k]||{};if(o.hidden)continue;out.push({k,src:"notion",row:r,due:r.due,...display(r,o)})}
-  for(const c of wk.custom)if(c.sec===sec)out.push({k:"c|"+c.id,src:"me",custom:c,due:null,title:c.title,status:c.status,cat:c.category});
+  for(const c of wk.custom)if(c.sec===sec)out.push({k:"c|"+c.id,src:"me",custom:c,due:null,title:c.title,status:c.status,cat:toCat(c.category)});
   return out.sort((a,b)=>CATS.indexOf(a.cat)-CATS.indexOf(b.cat)||((a.due||9e15)-(b.due||9e15))||a.title.localeCompare(b.title))}
 function groups(list){return CATS.map(c=>({cat:c,list:list.filter(i=>i.cat===c)})).filter(g=>g.list.length)}
 
@@ -214,7 +224,7 @@ function renderDeck(){const h=heads(),nm=esc(prefs.name||"");
 
 /* ---------- editor ---------- */
 function renderCol(sec,el){const g=groups(items(sec));
-  $(el).innerHTML=g.length?g.map(x=>`<div class="grp"><h5>${esc(x.cat)}</h5>${x.list.map(it=>`<button class="row" data-k="${esc(it.k)}" data-sec="${sec}"><span class="t">${esc(it.title)}</span><span class="pill" style="background:${SC[it.status]?.[0]};color:${SC[it.status]?.[1]}">${esc(it.status)}</span><span class="src">${it.src==="notion"?(wk.items[it.k]&&Object.keys(wk.items[it.k]).some(z=>z!=="added")?"Notion · edited":"Notion"):"Added here"}</span></button>`).join("")}</div>`).join(""):`<p class="note">No work for this week yet${rows.length?"":" (waiting for Notion)"}.</p>`}
+  $(el).innerHTML=g.length?g.map(x=>`<div class="grp"><h5>${esc(x.cat)}</h5>${x.list.map(it=>`<button class="row" data-k="${esc(it.k)}" data-sec="${sec}"><span class="t">${esc(it.title)}</span><span class="pill" style="background:${SC[it.status]?.[0]};color:${SC[it.status]?.[1]}">${esc(it.status)}</span><span class="src">${it.src==="notion"?(it.row.scope?"":"No Scope · ")+(wk.items[it.k]&&Object.keys(wk.items[it.k]).some(z=>z==="title"||z==="status")?"Notion · edited":"Notion"):"Added here"}</span></button>`).join("")}</div>`).join(""):`<p class="note">No work for this week yet${rows.length?"":" (waiting for Notion)"}.</p>`}
 function renderTray(){const m=thisMon(),lm=addD(m,-7),shown=new Set([...items("last"),...items("this")].filter(i=>i.row).map(i=>i.row.id));
   const c=rows.filter(r=>!shown.has(r.id)&&["Not started","On Hold","In progress"].includes(r.status)&&(!r.due||r.due>=lm));
   $("trs").textContent=`Other open tasks in Notion (${c.length})`;
@@ -225,14 +235,20 @@ function render(){const h=heads(),m=thisMon();
   $("now").hidden=weekOff===0;
   const nx=addD(monday(new Date()),7);$("roll").textContent=weekOff===0?`Rolls over to ${range(nx,false)} on Monday ${nx.getDate()} ${MON[nx.getMonth()].slice(0,3)}`:(weekOff<0?"Viewing a past week":"Viewing a future week");
   $("nm").value=document.activeElement===$("nm")?$("nm").value:prefs.name;$("shst").checked=!!prefs.showStatus;
-  renderDeck();renderCol("last","el");renderCol("this","et");renderTray()}
+  renderDeck();renderCol("last","el");renderCol("this","et");renderTray();renderScopeNote()}
+function renderScopeNote(){const seen=new Set(),miss=[...items("last"),...items("this")].filter(i=>i.row&&!i.row.scope&&!seen.has(i.row.id)&&seen.add(i.row.id));
+  $("scn").hidden=!miss.length;if(!miss.length)return;
+  $("scn").innerHTML=`<b>${miss.length} task${miss.length>1?"s have":" has"} no Scope in Notion</b>, so ${miss.length>1?"they're":"it's"} listed under ${esc(OTHER())}: `+
+    miss.map(i=>/^https:\/\//.test(i.row.id)?`<a href="${esc(i.row.id)}" target="_blank" rel="noopener">${esc(i.row.name.trim())}</a>`:esc(i.row.name.trim())).join(", ")+
+    `. Set ${miss.length>1?"their":"its"} Scope in Notion, then press Refresh from Notion.`}
 
 /* ---------- form ---------- */
-$("fs").innerHTML=STATUSES.map(s=>`<option>${s}</option>`).join("");$("fc").innerHTML=CATS.map(s=>`<option>${s}</option>`).join("");
+$("fs").innerHTML=STATUSES.map(s=>`<option>${s}</option>`).join("");
 function openForm(sec,k){const it=k?items(sec).find(i=>i.k===k):null;editing={sec,k,it};
-  $("fmh").textContent=it?"Edit work":"Add work";$("ft").value=it?it.title:"";$("fs").value=it?it.status:"In progress";$("fc").value=it?it.cat:"Business Analysis";
-  const nt=it&&it.src==="notion";$("fremW").style.display=nt?"flex":"none";$("freset").style.display=nt?"":"none";$("fdel").style.display=it?"":"none";
-  $("fremT").textContent=nt?`Use this category every week for “${it.row.name.trim()}”`:"";
+  $("fmh").textContent=it?"Edit work":"Add work";$("ft").value=it?it.title:"";$("fs").value=it?it.status:"In progress";
+  $("fc").innerHTML=CATS.map(s=>`<option>${esc(s)}</option>`).join("");$("fc").value=it?it.cat:CATS[0];
+  const nt=it&&it.src==="notion";$("fc").disabled=!!nt;$("freset").style.display=nt?"":"none";$("fdel").style.display=it?"":"none";
+  $("fcn").textContent=nt?(it.row.scope?"Category follows Scope in Notion. To move this task, change its Scope there.":`No Scope set in Notion, so it's under ${OTHER()}. Set its Scope in Notion to move it.`):"Pick one of the Scope options from Notion.";
   $("fsrc").innerHTML=nt?`From Notion: “${esc(it.row.name)}” · ${esc(it.row.status)}. Saving changes this report only, not Notion.${/^https:\/\//.test(it.row.id)?` <a href="${esc(it.row.id)}" target="_blank" rel="noopener">Open in Notion</a>`:""}`:"Added on this page only.";
   $("ov").classList.add("on");$("ft").focus()}
 const closeForm=()=>{$("ov").classList.remove("on");editing=null};
@@ -240,14 +256,14 @@ function saveWeek(){save(curKey,wk);render()}
 $("fm").addEventListener("submit",e=>{e.preventDefault();const{sec,k,it}=editing,t=$("ft").value.trim(),s=$("fs").value,c=$("fc").value;if(!t)return;
   if(!it)wk.custom.push({id:Date.now().toString(36),sec,title:t,status:s,category:c});
   else if(it.src==="me")Object.assign(wk.custom.find(x=>x.id===it.custom.id),{title:t,status:s,category:c});
-  else{const o={...(wk.items[k]||{})},auto=display(it.row,{category:c});
+  else{const o={...(wk.items[k]||{})},auto=display(it.row,{});
     if(t!==auto.title)o.title=t;else delete o.title;
     if(s!==it.row.status)o.status=s;else delete o.status;
-    if($("frem").checked){prefs.catByName={...prefs.catByName,[norm(it.row.name)]:c};delete o.category;save("prefs",prefs)}else o.category=c;
+    delete o.category;
     wk.items={...wk.items,[k]:o}}
   closeForm();saveWeek()});
 $("fdel").onclick=()=>{const{k,it}=editing;if(it.src==="me")wk.custom=wk.custom.filter(x=>x.id!==it.custom.id);else wk.items={...wk.items,[k]:{...(wk.items[k]||{}),hidden:true}};closeForm();saveWeek()};
-$("freset").onclick=()=>{const{k}=editing,o=wk.items[k]||{},n=o.added?{added:true}:null;const x={...wk.items};if(n)x[k]=n;else delete x[k];wk.items=x;delete prefs.catByName[norm(editing.it.row.name)];save("prefs",prefs);closeForm();saveWeek()};
+$("freset").onclick=()=>{const{k}=editing,o=wk.items[k]||{},n=o.added?{added:true}:null;const x={...wk.items};if(n)x[k]=n;else delete x[k];wk.items=x;closeForm();saveWeek()};
 $("fx").onclick=closeForm;$("ov").addEventListener("click",e=>{if(e.target===$("ov"))closeForm()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&editing)closeForm()});
 document.addEventListener("click",e=>{const r=e.target.closest(".row");if(r)return openForm(r.dataset.sec,r.dataset.k);
@@ -270,12 +286,12 @@ $("present").onclick=async()=>{try{await $("deck").requestFullscreen();$("deck")
 function flash(t,html){const m=$("msg");m.innerHTML=html||esc(t);m.classList.add("on")}
 
 /* ---------- Notion (read-only) ---------- */
-function parse(list){return list.filter(r=>r["Task name"]).map(r=>({id:r.url,name:r["Task name"],status:r.Status||"Not started",type:r["Task type"]||"",due:parseDue(r["date:Due date:start"],r["date:Due date:is_datetime"]===1)}))}
-const cached=LS.get("wr:notion");if(cached){rows=cached.rows.map(r=>({...r,due:r.due?new Date(r.due):null}));$("sync").textContent="Showing saved Notion copy…"}
+function parse(list){return list.filter(r=>r["Task name"]).map(r=>({id:r.url,name:r["Task name"],status:r.Status||"Not started",type:r["Task type"]||"",scope:r.Scope||"",due:parseDue(r["date:Due date:start"],r["date:Due date:is_datetime"]===1)}))}
+const cached=LS.get("wr:notion");if(cached&&cached.v===2){rows=cached.rows.map(r=>({...r,due:r.due?new Date(r.due):null}));setScopes(cached.scopes);$("sync").textContent="Showing saved Notion copy…"}
 async function loadNotion(fresh){
   $("sync").textContent="Reading Notion…";
   try{const p=await api("/api/tasks");
-    rows=parse(p.results||[]);LS.set("wr:notion",{rows,at:Date.now()});$("msg").classList.remove("on");
+    rows=parse(p.results||[]);setScopes(p.scopes);LS.set("wr:notion",{v:2,rows,scopes:CATS,at:Date.now()});$("msg").classList.remove("on");
     const t=new Date();$("sync").textContent=`Notion synced ${t.getHours()}:${String(t.getMinutes()).padStart(2,"0")} · ${rows.length} tasks`;render()}
   catch(e){if(e.code==="auth")return;
     $("sync").textContent=rows.length?"Notion not reached · saved copy":"Notion not reached";

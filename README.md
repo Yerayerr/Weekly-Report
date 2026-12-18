@@ -7,7 +7,8 @@ A web version of my weekly report deck (cover → Last Week / This Week Plan →
   - Last Week = tasks due last week.
   - This Week Plan = tasks due this week + anything *In progress*.
   - Other open tasks can be added from the "Other open tasks in Notion" list.
-- **Edit without touching Notion.** Click an item to change its work title, status or category (Meetings, Business Analysis, Business Development, Others). Edits are saved per week in Vercel Blob storage.
+- **Categories always match Notion's *Scope*.** Each task is listed under its Scope (Business Analyst, Business Development, Meetings, Other), in the same order as the Scope options in Notion. Rename, add or reorder Scope options in Notion and the report follows on the next refresh. Tasks with no Scope go under *Other* and are flagged so you can set it in Notion.
+- **Edit without touching Notion.** Click an item to change its work title or status for that week's report. To move a task to another category, change its Scope in Notion. Edits are saved per week in Vercel Blob storage.
 - **Present** full screen or **Download .pptx**.
 
 ## How it runs
