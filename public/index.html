@@ -148,7 +148,7 @@ input,select{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;bo
 const STATUSES=["Not started","In progress","On Hold","Done","Canceled"];
 /* Categories are the "Scope" options of the Notion Weekly Tracker: Meetings always first,
    then the rest in Notion's order. This list is only a fallback until Notion answers. */
-let CATS=["Meetings","Business Analyst","Business Development","Other"];
+let CATS=["Meetings","Business Analyst","New Project Development","Other"];
 const SC={"Done":["#d6f5c6","#1d5b22"],"In progress":["#d5e6ff","#1a4a8a"],"On Hold":["#fff1bf","#7a5a00"],"Not started":["#e7ebe8","#44514a"],"Canceled":["#ffd9d6","#8c1d18"]};
 const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
@@ -167,7 +167,7 @@ const parseDue=(v,dt)=>{if(!v)return null;if(dt||v.length>10)return day0(new Dat
 // Tasks with no Scope in Notion go under Notion's own "Other" option (or the last option).
 const OTHER=()=>CATS.find(c=>/^others?$/i.test(c.trim()))||CATS[CATS.length-1];
 // Old category names saved by earlier versions of this site, mapped to Scope names.
-const ALIAS={"business analysis":"business analyst","others":"other","other":"others"};
+const ALIAS={"business analysis":"business analyst","business development":"new project development","others":"other","other":"others"};
 const toCat=c=>{const n=norm(c);if(!n)return OTHER();return CATS.find(x=>norm(x)===n)||CATS.find(x=>norm(x)===ALIAS[n])||OTHER()};
 function setScopes(list){const out=[];for(const x of list||[])if(x&&!out.includes(x))out.push(x);
   for(const r of rows)if(r.scope&&!out.includes(r.scope))out.push(r.scope);
